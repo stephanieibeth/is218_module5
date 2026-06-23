@@ -130,3 +130,46 @@ def test_from_dict_result_mismatch(caplog):
 
     # Assert
     assert "Loaded calculation result 10 differs from computed result 5" in caplog.text
+    assert calc.result == Decimal("5")
+
+def test_zero_root():
+    with pytest.raises(OperationError, match="Zero root is undefined"):
+        Calculation(operation="Root", operand1=Decimal("16"), operand2=Decimal("0"))
+        
+def test_not_equal_to_non_calculation_object():
+    calc = Calculation(operation="Addition", operand1=Decimal("2"), operand2=Decimal("3"))
+    assert calc.__eq__("not a calculation") == NotImplemented
+
+def test_repr():
+    calc = Calculation("Addition", Decimal("2"), Decimal("3"))
+    text = repr(calc)
+
+    assert "Calculation(operation='Addition'" in text
+    assert "operand1=2" in text
+    assert "operand2=3" in text
+    assert "result=5" in text
+
+
+def test_static_raise_helpers():
+    with pytest.raises(OperationError, match="Division by zero"):
+        Calculation._raise_div_zero()
+
+    with pytest.raises(OperationError, match="Negative exponents"):
+        Calculation._raise_neg_power()
+
+from unittest.mock import patch
+
+
+@patch("builtins.pow", side_effect=ValueError("bad power"))
+def test_calculation_failed_exception(mock_pow):
+    with pytest.raises(OperationError, match="Calculation failed"):
+        Calculation(
+            operation="Power",
+            operand1=Decimal("2"),
+            operand2=Decimal("3")
+        )
+    
+def test_str():
+    calc = Calculation("Addition", Decimal("2"), Decimal("3"))
+
+    assert str(calc) == "Addition(2, 3) = 5"
